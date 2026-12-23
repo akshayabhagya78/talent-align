@@ -1,0 +1,50 @@
+%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'Inter, Arial, sans-serif', 'fontSize': '13px', 'primaryTextColor': '#1E293B', 'lineColor': '#475569', 'edgeLabelBackground': '#FFFFFF', 'clusterBkg': '#FFFFFF', 'clusterBorder': '#CBD5E1'}}}%%
+flowchart TD
+    classDef neutral fill:#F8FAFC,stroke:#64748B,stroke-width:1.5px,color:#1E293B
+    classDef pipeA fill:#EFF6FF,stroke:#3B82F6,stroke-width:1.5px,color:#1E293B
+    classDef pipeB fill:#FFFBEB,stroke:#D97706,stroke-width:1.5px,color:#1E293B
+    classDef output fill:#ECFDF5,stroke:#059669,stroke-width:1.5px,color:#1E293B
+    classDef agentic fill:#F5F3FF,stroke:#7C3AED,stroke-width:1.5px,color:#1E293B
+
+    subgraph SG1["Verified ML & AI Benchmark Results"]
+        direction LR
+        RES1["Forecasting Accuracy: 0.261 bps MAE, 0.389 bps RMSE, 0.892 NDCG@10, 78.9% Dir. Acc."]:::pipeA
+        RES2["Discovery & Guardrails: 21 Emerging Roles, 100% Hallucination Interception, 62/62 Tests Passing"]:::output
+    end
+
+    subgraph SG2["Candidate Profile + Market Signal Fusion"]
+        direction TB
+        IN1["BAIO Psychometric Vector + Declared/Resume Skills"]:::neutral
+        IN2["60-Role Forecasts & Gartner Risk"]:::pipeB
+        SCORE["6-Factor Composite Scoring Engine (BAIO 30%, Skill 20%, Interest 15%, Style 15%, Demand 15%, Emergence 5%)"]:::pipeA
+        IN1 --> SCORE
+        IN2 --> SCORE
+    end
+
+    subgraph SG3["Final User-Facing Deliverables"]
+        direction LR
+        DEL1["Top-5 Ranked Career Matches (Personal Fit %, Readiness %, Future Potential %)"]:::output
+        DEL2["Explainable Market Card (6M/12M Trajectory + SHAP Drivers + Gartner Risk Pill)"]:::output
+        DEL3["Tri-Color Skill Gap Matrix (Possessed vs. Intermediate vs. Critical Missing Skills)"]:::output
+        DEL4["Live Job Intelligence (5-Factor Ranked Openings with Verified URLs)"]:::output
+    end
+
+    subgraph SG4["Generated 24-Week Personalized Career Roadmap"]
+        direction LR
+        STG1["Stage 1: Foundation (Weeks 1–4) — Core Languages & Setup"]:::pipeA
+        STG2["Stage 2: Core Competencies (Weeks 5–12) — Frameworks & APIs"]:::pipeA
+        STG3["Stage 3: Applied Systems (Weeks 13–20) — Cloud, Pipelines & Observability"]:::pipeB
+        STG4["Stage 4: Capstone Portfolio (Weeks 21–24) — Production End-to-End Project"]:::output
+        STG1 --> STG2 --> STG3 --> STG4
+    end
+
+    RES1 -.->|"Validated Forecasts"| IN2
+    RES2 -.->|"Verified Catalog & Guardrails"| IN2
+    SCORE --> DEL1 & DEL2 & DEL3 & DEL4
+    DEL3 -->|"Gap-Driven Curriculum"| STG1
+
+    style SG1 fill:#F8FAFC,stroke:#94A3B8,stroke-width:1.5px,color:#1E293B
+    style SG2 fill:#F8FAFC,stroke:#93C5FD,stroke-width:1.5px,color:#1E293B
+    style SG3 fill:#F0FDF4,stroke:#6EE7B7,stroke-width:1.5px,color:#1E293B
+    style SG4 fill:#FFFDF7,stroke:#CBD5E1,stroke-width:1.5px,color:#1E293B
+

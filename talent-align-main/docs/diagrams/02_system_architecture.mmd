@@ -1,0 +1,97 @@
+%%{init: {'theme': 'base', 'flowchart': {'curve': 'basis', 'nodeSpacing': 26, 'rankSpacing': 42, 'padding': 16}, 'themeVariables': {'fontFamily': 'Inter, Arial, sans-serif', 'fontSize': '12px', 'primaryTextColor': '#1E293B', 'lineColor': '#475569', 'edgeLabelBackground': '#FFFFFF', 'clusterBkg': '#FFFFFF', 'clusterBorder': '#CBD5E1'}}}%%
+flowchart TD
+    classDef neutral fill:#F8FAFC,stroke:#64748B,stroke-width:1.5px,color:#1E293B
+    classDef pipeA fill:#EFF6FF,stroke:#3B82F6,stroke-width:1.5px,color:#1E293B
+    classDef pipeB fill:#FFFBEB,stroke:#D97706,stroke-width:1.5px,color:#1E293B
+    classDef output fill:#ECFDF5,stroke:#059669,stroke-width:1.5px,color:#1E293B
+    classDef agentic fill:#F5F3FF,stroke:#7C3AED,stroke-width:1.5px,color:#1E293B
+
+    subgraph P3["Phase 3: Frontend Presentation Layer (frontend/src/)"]
+        direction TB
+        subgraph P3_PAGES["User Pages & Copilot"]
+            direction LR
+            FE1["OnboardingPage.tsx (20-Q BAIO Assessment)"]:::neutral
+            FE2["DashboardPage.tsx (Top-5 Matches & SHAP)"]:::neutral
+            FE3["ExplorerPage.tsx & RoleDetailPage.tsx (60 Roles, Gartner, Gap, Roadmap, Stress-Test)"]:::neutral
+            FE4["JobsPage.tsx (Live Matched Jobs)"]:::neutral
+            FE5["CopilotDrawer.tsx & PDF Upload (Streaming Chat)"]:::neutral
+        end
+        FE_BUS["api/client.ts & store/userContext.tsx (Session & BAIO State)"]:::pipeA
+        FE1 & FE2 & FE3 & FE4 & FE5 <--> FE_BUS
+    end
+
+    subgraph P2["Phase 2: Backend API, Persistence & Deterministic Engines (backend/ + src/recommendation/)"]
+        direction TB
+        BE_GW["FastAPI Gateway (main.py + data_loader.py LRU Cache)"]:::pipeA
+        subgraph P2_CORE["Core Services & Persistence"]
+            direction LR
+            BE_MATCH["Assessment & Matching (questionnaire_engine, role_matcher 6-Factor, skill_gap, roadmap 24-Wk)"]:::pipeA
+            BE_DB["SQLite DB (database.py: sessions, immutable snapshots, job_listings)"]:::neutral
+            BE_JOBS["Live Jobs (collector.py, scheduler.py, routers/jobs.py, 5-Factor matcher.py)"]:::pipeB
+            BE_AI_RT["AI Routers (routers/ai_chat.py & ai_resume.py -> ai_assistant_service.py)"]:::agentic
+        end
+        BE_GW <--> BE_MATCH
+        BE_GW <--> BE_DB
+        BE_GW <--> BE_JOBS
+        BE_GW <--> BE_AI_RT
+        BE_MATCH -->|"Immutable Snapshots"| BE_DB
+        BE_JOBS <--> BE_DB
+    end
+
+    subgraph AI["Agentic AI Layer: LangGraph 4-Agent Supervisor & Guardrails (backend/ai/)"]
+        direction TB
+        AI_RTR["1. Intent Router: Qwen 2.5 3B (llm_router.py + state.py)"]:::agentic
+        AI_SUP["LangGraph 4-Agent Supervisor (workflow.py + SqliteSaver Memory)"]:::agentic
+
+        subgraph AI_AGENTS["2. The 4 Specialized Agents (Feature Mapping)"]
+            direction LR
+            AG1["Career Advisor (advisor_agent.py): BAIO Fit, Forecasts, SHAP & Gartner"]:::agentic
+            AG2["Resume Intel (resume_agent.py): PyMuPDF, Qwen 7B JSON & Whitelist"]:::agentic
+            AG3["Skill Dev (workflow.py + action_plan): Skill Gaps, Milestones & Capstone"]:::agentic
+            AG4["Job Intel (workflow.py + job_service): 5-Factor SQLite Jobs & URLs"]:::agentic
+        end
+
+        AI_GND["3. Grounding: FastMCP Tools (server.py, ml_tools.py) + Hybrid RAG (retriever.py)"]:::agentic
+        AI_SYN["4a. Grounded Synthesis: Qwen 2.5 7B-Instruct"]:::agentic
+        AI_VAL["4b. Deterministic Guardrail: validator.py (Role, Match %, bps Check)"]:::output
+
+        AI_RTR --> AI_SUP --> AI_AGENTS
+        AI_AGENTS <-->|"Grounded Context & Tools"| AI_GND
+        AI_AGENTS --> AI_SYN
+        AI_GND --> AI_SYN
+        AI_SYN --> AI_VAL
+        AI_VAL -.->|"FAIL: Constrained Regeneration"| AI_SYN
+    end
+
+    subgraph P1["Phase 1: Offline Data & Dual-ML Pipeline (data/ -> scripts/ -> src/ -> outputs/)"]
+        direction TB
+        subgraph P1_TOP["Ingestion & Dual-ML Execution"]
+            direction LR
+            P1_ING["Ingestion & 5-Step Sanitizer (job_cleaning.py: Adzuna, LinkedIn, Naukri, ESCO/O*NET)"]:::neutral
+            P1_FEAT["Feature Store & Audit (1,482x58 Panel + leakage_tests.py)"]:::neutral
+            P1_MLA["Pipeline A: LightGBM + shap_analysis.py"]:::pipeA
+            P1_MLB["Pipeline B: SBERT + HDBSCAN + emergence_score.py"]:::pipeB
+            P1_ING --> P1_FEAT --> P1_MLA & P1_MLB
+        end
+        P1_CAT["Read-Only Artifacts (build_role_catalog.py -> emerging_roles.json, role_explanations.json, forecasts.csv, gartner_maturity_map.json)"]:::output
+        P1_MLA & P1_MLB --> P1_CAT
+    end
+
+    %% Cross-Phase Connectivity
+    FE_BUS <-->|"REST & Streaming API"| BE_GW
+    BE_AI_RT -->|"Query & PDF Text"| AI_RTR
+    AI_VAL -->|"PASS: Verified Markdown"| BE_AI_RT
+    AG4 <-->|"SQLite Job Match"| BE_JOBS
+
+    P1_CAT -->|"LRU Cache Load"| BE_GW
+    P1_CAT <-->|"Catalog, Forecasts & Gap"| BE_MATCH
+    P1_CAT <-->|"Catalog, SHAP & RAG Chunks"| AI_GND
+
+    style P3 fill:#F8FAFC,stroke:#94A3B8,stroke-width:1.5px,color:#1E293B
+    style P3_PAGES fill:#FFFFFF,stroke:#E2E8F0,stroke-width:1px,color:#1E293B
+    style P2 fill:#EFF6FF,stroke:#93C5FD,stroke-width:1.5px,color:#1E293B
+    style P2_CORE fill:#FFFFFF,stroke:#BFDBFE,stroke-width:1px,color:#1E293B
+    style AI fill:#FAF5FF,stroke:#C4B5FD,stroke-width:1.5px,color:#1E293B
+    style AI_AGENTS fill:#FFFFFF,stroke:#DDD6FE,stroke-width:1px,color:#1E293B
+    style P1 fill:#ECFDF5,stroke:#6EE7B7,stroke-width:1.5px,color:#1E293B
+    style P1_TOP fill:#FFFFFF,stroke:#A7F3D0,stroke-width:1px,color:#1E293B

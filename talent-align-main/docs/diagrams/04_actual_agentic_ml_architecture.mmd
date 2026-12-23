@@ -1,0 +1,108 @@
+%%{init: {'theme': 'base', 'flowchart': {'curve': 'basis', 'nodeSpacing': 26, 'rankSpacing': 42, 'padding': 16}, 'themeVariables': {'fontFamily': 'Inter, Arial, sans-serif', 'fontSize': '12px', 'primaryTextColor': '#1E293B', 'lineColor': '#475569', 'edgeLabelBackground': '#FFFFFF', 'clusterBkg': '#FFFFFF', 'clusterBorder': '#CBD5E1'}}}%%
+flowchart TD
+    classDef neutral fill:#F8FAFC,stroke:#64748B,stroke-width:1.5px,color:#1E293B
+    classDef pipeA fill:#EFF6FF,stroke:#3B82F6,stroke-width:1.5px,color:#1E293B
+    classDef pipeB fill:#FFFBEB,stroke:#D97706,stroke-width:1.5px,color:#1E293B
+    classDef output fill:#ECFDF5,stroke:#059669,stroke-width:1.5px,color:#1E293B
+    classDef agentic fill:#F5F3FF,stroke:#7C3AED,stroke-width:1.5px,color:#1E293B
+
+    subgraph SG_UI["1. User & React 18 Frontend (Replaces Legacy Streamlit)"]
+        direction LR
+        USR["Candidate / User"]:::neutral
+        FE_WS["Workspace Mode (/): Jobs, 20-Q BAIO, Browser PDF (pdfjs-dist)"]:::neutral
+        FE_LEG["Full-Stack App (/legacy): Onboarding, Dashboard, 60-Role Explorer, Copilot Drawer"]:::neutral
+        USR --> FE_WS
+        USR --> FE_LEG
+    end
+
+    subgraph SG_API["2. FastAPI Backend & Routers (backend/main.py, routers/)"]
+        direction LR
+        API["FastAPI REST Gateway + Pydantic v2"]:::pipeA
+        R_CORE["Core & Jobs Routes (/assessment, /recommendations, /roles, /jobs + APScheduler)"]:::pipeA
+        R_AI["AI Routes (/ai/chat, /ai/resume/parse, /ai/resume/confirm)"]:::pipeA
+        API --> R_CORE
+        API --> R_AI
+    end
+
+    subgraph SG_AI["3. Neuro-Symbolic Agentic AI Layer (LangGraph + Ollama)"]
+        direction TB
+        ROUTER["Intent Router: Ollama qwen2.5:3b (JSON + Rule Fallback)"]:::agentic
+        SUP["LangGraph 4-Agent Supervisor (StateGraph)"]:::agentic
+
+        subgraph SG_AGENTS["4 Specialized LangGraph Agents"]
+            direction LR
+            AG1["1. Career Advisor Agent (Forecasts, SHAP & Fit)"]:::agentic
+            AG3["3. Skill Development Agent (Gaps & 6M Curriculum)"]:::agentic
+            AG2["2. Resume Intelligence Agent (PyMuPDF + qwen2.5:7b-instruct JSON + SkillNormalizer)"]:::agentic
+            AG4["4. Job Intelligence Agent (Deterministic 5-Factor Match)"]:::agentic
+        end
+
+        GEN["Grounded Synthesizer: Ollama qwen2.5:7b-instruct (Gemini 1.5 Flash Fallback)"]:::agentic
+        VAL["Deterministic Python Validator (% / bps / Catalog Guardrail)"]:::output
+
+        ROUTER --> SUP
+        SUP --> AG1 & AG3 & AG2 & AG4
+        AG1 & AG3 & AG2 --> GEN
+        GEN --> VAL
+        AG4 -->|"Deterministic Job Bullets"| VAL
+        VAL -.->|"FAIL (1 Retry)"| GEN
+    end
+
+    subgraph SG_MCP["4. FastMCP Server & Tool Layer (backend/mcp/server.py + ml_tools.py)"]
+        direction LR
+        MCP1["ML Intelligence MCP (Catalog, Forecasts, SHAP, RoleMatcher)"]:::pipeA
+        MCP2["RAG Knowledge MCP (search_career_knowledge)"]:::agentic
+        MCP4["User Profile MCP (Profile, SkillGap, Roadmap)"]:::pipeA
+        MCP3["Job Intelligence MCP (Search, Details, Applications)"]:::pipeB
+    end
+
+    subgraph SG_MODELS["5. Implemented ML, NLP, RAG & Deterministic Engines"]
+        direction LR
+        ML_MOD["Offline ML: LightGBM + SHAP TreeExplainer + SBERT (all-MiniLM-L6-v2) + HDBSCAN + Holt-Damped + Gartner Map"]:::output
+        RAG_MOD["Hybrid RAG: BM25Okapi + MiniLM-L6-v2 Cosine (NumPy) + CrossEncoder (ms-marco-MiniLM-L-6-v2)"]:::agentic
+        DET_MOD["Deterministic Python Engines: BAIO Profiler, 6-Factor RoleMatcher, SkillGap/Roadmap, 5-Factor Job Matcher"]:::pipeA
+    end
+
+    subgraph SG_DB["6. Dual SQLite Persistence (Replaces Legacy Supabase PostgreSQL)"]
+        direction LR
+        DB1["career_recommendation.db (SQLite + SQLAlchemy: 13 Tables)"]:::neutral
+        DB2["langgraph_checkpoints.db (SqliteSaver Thread Memory)"]:::neutral
+    end
+
+    %% UI <-> Backend
+    FE_LEG <--> API
+
+    %% Backend <-> AI & Core Engines
+    R_AI -->|"Chat Query"| ROUTER
+    R_AI -->|"PDF Upload"| AG2
+    VAL -->|"PASS: Verified Reply"| API
+    R_CORE <--> DET_MOD
+    R_CORE <--> ML_MOD
+    R_CORE <--> DB1
+
+    %% Agents <-> FastMCP / Underlying Tools
+    AG1 --> MCP1 & MCP2
+    AG3 --> MCP2 & MCP4
+    AG2 --> MCP4 & MCP2
+    AG4 --> MCP3
+
+    %% FastMCP <-> Models & Engines
+    MCP1 --> ML_MOD & DET_MOD
+    MCP2 --> RAG_MOD & ML_MOD
+    MCP4 --> DET_MOD & ML_MOD
+    MCP3 --> DET_MOD
+
+    %% Persistence Links
+    SUP <--> DB2
+    MCP4 <--> DB1
+    MCP3 <--> DB1
+    R_AI -->|"Persist Chat & Confirmed Skills"| DB1
+
+    style SG_UI fill:#F8FAFC,stroke:#94A3B8,stroke-width:1.5px,color:#1E293B
+    style SG_API fill:#EFF6FF,stroke:#93C5FD,stroke-width:1.5px,color:#1E293B
+    style SG_AI fill:#FAF5FF,stroke:#C4B5FD,stroke-width:1.5px,color:#1E293B
+    style SG_AGENTS fill:#FFFFFF,stroke:#DDD6FE,stroke-width:1px,color:#1E293B
+    style SG_MCP fill:#F8FAFC,stroke:#93C5FD,stroke-width:1.5px,color:#1E293B
+    style SG_MODELS fill:#ECFDF5,stroke:#6EE7B7,stroke-width:1.5px,color:#1E293B
+    style SG_DB fill:#F8FAFC,stroke:#94A3B8,stroke-width:1.5px,color:#1E293B
+

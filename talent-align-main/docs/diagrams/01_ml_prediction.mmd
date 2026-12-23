@@ -1,0 +1,52 @@
+%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'Inter, Arial, sans-serif', 'fontSize': '13px', 'primaryTextColor': '#1E293B', 'lineColor': '#475569', 'edgeLabelBackground': '#FFFFFF', 'clusterBkg': '#FFFFFF', 'clusterBorder': '#CBD5E1'}}}%%
+flowchart TD
+    classDef neutral fill:#F8FAFC,stroke:#64748B,stroke-width:1.5px,color:#1E293B
+    classDef pipeA fill:#EFF6FF,stroke:#3B82F6,stroke-width:1.5px,color:#1E293B
+    classDef pipeB fill:#FFFBEB,stroke:#D97706,stroke-width:1.5px,color:#1E293B
+    classDef output fill:#ECFDF5,stroke:#059669,stroke-width:1.5px,color:#1E293B
+    classDef agentic fill:#F5F3FF,stroke:#7C3AED,stroke-width:1.5px,color:#1E293B
+
+    subgraph SG1["Data Ingestion & Preprocessing"]
+        direction TB
+        D1["Raw Multi-Source Data (Adzuna 66k+, LinkedIn 33k & 1.29M Skills, Naukri 22k, ESCO/O*NET)"]:::neutral
+        D2["5-Step Title Sanitizer & Canonical Skill Whitelist (Preserves AI/LLM/MLOps, Strips Seniority & Geo)"]:::neutral
+        D1 --> D2
+    end
+
+    subgraph SG2["Pipeline A — Supervised Demand Forecasting"]
+        direction TB
+        A1["Panel Feature Matrix (1,482 Role-Months x 58 Leakage-Safe Features)"]:::pipeA
+        A2["Chronological Walk-Forward CV (BT_2024Q1, BT_2024Q3, BT_2025Q1)"]:::pipeA
+        A3["LightGBM Regressor (Huber/L1 Loss, lr=0.03, 31 Leaves, Early Stopping)"]:::pipeA
+        A4["Outputs: 6M & 12M Demand Forecasts (bps) + SHAP TreeExplainer Macro Drivers"]:::pipeA
+        A1 --> A2 --> A3 --> A4
+    end
+
+    subgraph SG3["Pipeline B — Unsupervised Emerging Role Discovery"]
+        direction TB
+        B1["Non-Canonical Sanitized Job Titles"]:::pipeB
+        B2["SBERT Embeddings (all-MiniLM-L6-v2, 384-d Vectors)"]:::pipeB
+        B3["UMAP Manifold Projection"]:::pipeB
+        B4["HDBSCAN Density Clustering (eom Selection, Noise -1 Pruned)"]:::pipeB
+        B5["Multi-Factor Emergence Scorer (Growth 35%, Accel 25%, Persistence 20%, Breadth 20%)"]:::pipeB
+        B6["Outputs: 21 Validated Emerging Role Clusters"]:::pipeB
+        B1 --> B2 --> B3 --> B4 --> B5 --> B6
+    end
+
+    subgraph SG4["Convergence & Maturity Layer"]
+        direction TB
+        C1["Unified 60-Role Intelligence Catalog (39 Established + 21 Emerging)"]:::output
+        C2["Gartner Hype Cycle Maturity Layer (5 Hype Stages & Career Risk Profiles)"]:::output
+        C1 --> C2
+    end
+
+    D2 -->|"Canonical IT Roles (39)"| A1
+    D2 -->|"Unmapped / Novel Titles"| B1
+    A4 --> C1
+    B6 --> C1
+
+    style SG1 fill:#F8FAFC,stroke:#94A3B8,stroke-width:1.5px,color:#1E293B
+    style SG2 fill:#F8FAFC,stroke:#93C5FD,stroke-width:1.5px,color:#1E293B
+    style SG3 fill:#FFFDF7,stroke:#FCD34D,stroke-width:1.5px,color:#1E293B
+    style SG4 fill:#F0FDF4,stroke:#6EE7B7,stroke-width:1.5px,color:#1E293B
+
